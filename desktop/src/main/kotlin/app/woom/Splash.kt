@@ -30,22 +30,22 @@ object Splash {
                 val panel = JPanel().apply {
                     layout = BoxLayout(this, BoxLayout.Y_AXIS)
                     background = Color(0x2B, 0x2B, 0x2B)
-                    border = BorderFactory.createEmptyBorder(22, 36, 22, 36)
+                    border = BorderFactory.createEmptyBorder(px(22), px(36), px(22), px(36))
                 }
                 icon()?.let {
-                    panel.add(JLabel(ImageIcon(it.getScaledInstance(64, 64, java.awt.Image.SCALE_SMOOTH))).apply {
+                    panel.add(JLabel(ImageIcon(it.getScaledInstance(px(64), px(64), java.awt.Image.SCALE_SMOOTH))).apply {
                         alignmentX = JLabel.CENTER_ALIGNMENT
                     })
                 }
                 panel.add(JLabel("Woom startet…", SwingConstants.CENTER).apply {
                     foreground = Color(0xF2, 0xE8, 0xDC)
-                    font = Font(Font.SANS_SERIF, Font.PLAIN, 15)
-                    border = BorderFactory.createEmptyBorder(14, 0, 0, 0)
+                    font = Font(Font.SANS_SERIF, Font.PLAIN, px(15))
+                    border = BorderFactory.createEmptyBorder(px(14), 0, 0, 0)
                     alignmentX = JLabel.CENTER_ALIGNMENT
                 })
                 w.contentPane.add(panel)
                 w.pack()
-                w.size = Dimension(maxOf(w.width, 220), w.height)
+                w.size = Dimension(maxOf(w.width, px(220)), w.height)
                 w.setLocationRelativeTo(null)
                 w.isAlwaysOnTop = true
                 w.isVisible = true
@@ -60,6 +60,8 @@ object Splash {
             window = null
         }
     }
+
+    private fun px(size: Int) = Math.round(size * uiScale)
 
     private fun icon(): BufferedImage? =
         runCatching { ImageIO.read(Splash::class.java.getResource("/woom.png")) }.getOrNull()

@@ -7,6 +7,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -21,6 +22,8 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.awt.ComposeDialog
@@ -46,6 +49,7 @@ import javax.swing.JFrame
 import javax.swing.SwingUtilities
 import javax.swing.WindowConstants
 import kotlin.concurrent.thread
+import kotlin.math.roundToInt
 import kotlin.system.exitProcess
 
 private const val WINDOW_WIDTH = 400
@@ -83,6 +87,7 @@ fun main(args: Array<String>) {
         exitProcess(0)
     }
     val hidden = Autostart.HIDDEN in args
+    Log.log("start: scale=$uiScale")
     // Immediate feedback: the first cold start on Windows can take a while (virus scan of the unsigned
     // program, one-time unpacking of the graphics library). The splash appears at once, long before
     // Compose is ready, and is closed as soon as the real window shows (see below).
@@ -175,9 +180,12 @@ fun main(args: Array<String>) {
                     skipTaskbar(window)
                 }
             }
-            WoomTheme {
-                Surface(border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
-                    App(vm, screen, onScreen = { screen = it })
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density * uiScale, density.fontScale)) {
+                WoomTheme {
+                    Surface(border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+                        App(vm, screen, onScreen = { screen = it })
+                    }
                 }
             }
         }
@@ -222,18 +230,19 @@ private fun loadIcon(): BufferedImage = ImageIO.read(Popup::class.java.getResour
 /**
  * Top or bottom right corner of the main screen's usable area, depending on where the panel is:
  * that is where the tray usually sits (the tray icon doesn't report its own position).
- * The window stays attached to the panel when its [height] changes, and never gets taller than the screen.
+ * The window stays attached to the panel when its [height] (dp) changes, and never gets taller than the screen.
  */
 private fun popupBounds(height: Int): Rectangle {
     val config = GraphicsEnvironment.getLocalGraphicsEnvironment().defaultScreenDevice.defaultConfiguration
     val insets = Toolkit.getDefaultToolkit().getScreenInsets(config)
     val b = config.bounds
     val area = Rectangle(b.x + insets.left, b.y + insets.top, b.width - insets.left - insets.right, b.height - insets.top - insets.bottom)
-    val margin = 8
-    val h = height.coerceIn(MIN_HEIGHT, area.height - 2 * margin)
-    val x = area.x + area.width - WINDOW_WIDTH - margin
+    val margin = (8 * uiScale).roundToInt()
+    val width = (WINDOW_WIDTH * uiScale).roundToInt()
+    val h = (height * uiScale.toDouble()).coerceIn(MIN_HEIGHT * uiScale.toDouble(), (area.height - 2 * margin).toDouble()).roundToInt()
+    val x = area.x + area.width - width - margin
     val y = if (insets.top > insets.bottom) area.y + margin else area.y + area.height - h - margin
-    return Rectangle(x, y, WINDOW_WIDTH, h)
+    return Rectangle(x, y, width, h)
 }
 
 /** Allows only one running Woom; a second start opens the window of the first one and quits. */
